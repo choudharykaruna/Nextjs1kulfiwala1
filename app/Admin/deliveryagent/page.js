@@ -5,7 +5,6 @@ import { Modal, Button, Form } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 
 const API_BASE = "http://localhost:5000/api"; // Update as needed
-const token = sessionStorage.getItem("admin_token");
 
 export default function DeliveryAgentPage() {
   const [showModal, setShowModal] = useState(false);
@@ -13,7 +12,6 @@ export default function DeliveryAgentPage() {
   const [loading, setLoading] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [editingIndex, setEditingIndex] = useState(null);
-  const token = sessionStorage.getItem("admin_token");
 
   const [newAgent, setNewAgent] = useState({
     name: "",
@@ -25,6 +23,7 @@ export default function DeliveryAgentPage() {
 
   // Fetch agents
   useEffect(() => {
+      const token = sessionStorage.getItem("admin_token");
     const fetchUsers = async () => {
       try {
         const res = await fetch(`${API_BASE}/agent/all`, {

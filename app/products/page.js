@@ -5,7 +5,7 @@ import Head from "next/head";
 import "./products.css"; // keep your existing styles
 
 const API_BASE_URL = "http://localhost:5000/api/products"; // Update as needed
-const token = sessionStorage.getItem("token");
+
 
 
 export default function ProductPage() {
@@ -14,8 +14,9 @@ export default function ProductPage() {
   const [limit] = useState(8);
   const [loading, setLoading] = useState(false);
   const [allLoaded, setAllLoaded] = useState(false);
-
+  let token;
   useEffect(() => {
+     token = sessionStorage.getItem("token");
     loadProducts();
   }, []);
 

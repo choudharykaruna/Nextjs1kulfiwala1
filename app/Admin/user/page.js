@@ -10,9 +10,10 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-    const token = sessionStorage.getItem("admin_token");
+   
    // console.log(token, 'token');
   useEffect(() => {
+     const token = sessionStorage.getItem("admin_token");
     const fetchUsers = async () => {   
       try {
     const res = await fetch(`${API_BASE}/admin/users`, {

@@ -11,8 +11,9 @@ export default function AdminVendorsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const vendorsPerPage = 3;
-    const token = sessionStorage.getItem("admin_token");
+  
   useEffect(() => {
+      const token = sessionStorage.getItem("admin_token");
     const fetchVendors = async () => {
       try {
         const res = await fetch(`${API_BASE}/admin/vendors`, {

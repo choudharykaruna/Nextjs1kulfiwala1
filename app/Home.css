@@ -463,7 +463,6 @@
 .hero {
     min-height: 100vh;
     background-image: url(/images/almonds.png);
-    background-color: #fffbe9;
     background-position: center;
     background-repeat: no-repeat;
     background-size: 100% !important;
@@ -513,7 +512,7 @@
 }
 
 .inner-hero {
-    background:#f1ebd6;
+    background: #ccc;
     width: 100%;
     border-radius: 3rem;
     justify-content: center;

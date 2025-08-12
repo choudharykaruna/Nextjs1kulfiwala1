@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
-import "./profile.css";
+import "./Profile.css";
 
 const UpdateProfile = () => {
   const [formData, setFormData] = useState({

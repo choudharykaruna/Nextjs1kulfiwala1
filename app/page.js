@@ -62,49 +62,63 @@ export default function Home() {
     }
   };
 
-  useEffect(() => {
-    const isDesktop = window.innerWidth >= 768;
-    if (!isDesktop) return;
+ useEffect(() => {
+  const isDesktop = window.innerWidth >= 768;
+  if (!isDesktop) return;
 
-    const image = centreImageRef.current;
+  const image = centreImageRef.current;
 
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: ".hero",
-        start: "top top",
-        endTrigger: ".healthy-section",
-        end: "bottom bottom",
-        scrub: true,
-      },
-    });
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: ".hero",
+      start: "top top",
+      endTrigger: ".healthy-section",
+      end: "bottom bottom",
+      scrub: true,
+    },
+  });
 
-    gsap.set(image, {
-      rotate: 30,
-      top: "50%",
-      left: "50%",
-      xPercent: -50,
-      width: "25vw",
-      transformOrigin: "center center",
-    });
+  // Initial setup
+  gsap.set(image, {
+    rotate: 30,
+    top: "50%",
+    left: "50%",
+    xPercent: -50,
+    width: "25vw",
+    transformOrigin: "center center",
+  });
 
-    tl.to(image, {
-      top: "140%",
-      right: "",
-      width: "14vw",
-      rotate: -10,
-      ease: "none",
-    }).to(image, {
-      top: "230%",
-      left: "25%",
-      width: "14vw",
-      rotate: -60,
-      ease: "none",
-    });
+  // --- PART 1: Animate to middle position ---
+  tl.to(image, {
+    top: "140%",
+    width: "14vw",
+    rotate: -1,
+    ease: "none",
+  });
 
-    return () => {
-      ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-    };
-  }, []);
+  // --- PART 2: HOLD position briefly ---
+  tl.to(image, {
+    top: "140%",     // keep same top
+    width: "14vw",   // keep same width
+    ease: "none",
+    duration: 0.005, // short step to create the hold
+  }, "+=0.3");       // delay before continuing (adjust "+=x" to control scroll distance)
+
+  // --- PART 3: Continue animation after hold ---
+  tl.to(image, {
+    top: "240%",
+    left: "25%",
+    width: "14vw",
+    rotate: -70,
+    ease: "none",
+  });
+
+  return () => {
+    ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+  };
+}, []);
+
+
 
   return (
     <main className="container-fluid px-0">

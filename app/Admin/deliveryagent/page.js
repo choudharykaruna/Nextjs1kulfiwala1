@@ -4,13 +4,16 @@ import { useEffect, useState } from "react";
 import { Modal, Button, Form } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 
-const API_BASE = "http://localhost:5000/api"; // Update if needed
+const API_BASE = "http://localhost:5000/api"; // Update as needed
 const token = sessionStorage.getItem("admin_token");
 
 export default function DeliveryAgentPage() {
   const [showModal, setShowModal] = useState(false);
   const [agents, setAgents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editingIndex, setEditingIndex] = useState(null);
+  const token = sessionStorage.getItem("admin_token");
 
   const [newAgent, setNewAgent] = useState({
     name: "",
@@ -35,8 +38,7 @@ export default function DeliveryAgentPage() {
         const data = await res.json();
 
         if (res.ok) {
-          console.log("Agents fetched:", data);
-          setAgents(data.agents || []); // assuming response structure has "agents"
+          setAgents(data);
         } else {
           console.error("Failed to fetch agents", data.message);
         }
@@ -52,7 +54,6 @@ export default function DeliveryAgentPage() {
     }
   }, [token]);
 
-  // Input change handler
   const handleChange = (e) => {
     const { name, value, files } = e.target;
     setNewAgent({
@@ -61,7 +62,6 @@ export default function DeliveryAgentPage() {
     });
   };
 
-  // Save new agent
   const handleSave = async () => {
     try {
       const formData = new FormData();
@@ -69,41 +69,67 @@ export default function DeliveryAgentPage() {
         formData.append(key, newAgent[key]);
       }
 
-      const res = await fetch(`${API_BASE}/agent/profile`, {
-        method: "PUT",
+      const url = isEditMode
+        ? `${API_BASE}/agent/profile` // Adjust if needed
+        : `${API_BASE}/agent/profile`;
+
+      const method = isEditMode ? "PUT" : "PUT";
+
+      const res = await fetch(url, {
+        method,
         headers: {
-          Authorization: `Bearer ${token}`, // ✅ must be inside headers
+          Authorization: `Bearer ${token}`,
         },
         body: formData,
       });
 
       const data = await res.json();
+
       if (res.ok) {
-        setAgents([...agents, data.agent]);
-        setNewAgent({
-          name: "",
-          phone: "",
-          vehicle: "",
-          profilePic: null,
-          status: "Available",
-        });
-        setShowModal(false);
+        if (isEditMode) {
+          const updatedAgents = [...agents];
+          updatedAgents[editingIndex] = data.user;
+          setAgents(updatedAgents);
+        } else {
+          setAgents([...agents, data.user]);
+        }
+
+        handleCloseModal();
       } else {
-        alert("Failed to add agent.");
+        alert("Failed to save agent.");
       }
     } catch (err) {
       console.error("Error saving agent:", err);
     }
   };
 
-  // Delete agent
+  const handleEdit = (index) => {
+    const agent = agents[index];
+
+    setNewAgent({
+      name: agent.name || "",
+      phone: agent.mobile || "",
+      vehicle: agent.vehicle || "",
+      profilePic: null,
+      status: agent.isAvailable ? "Available" : "Unavailable",
+    });
+
+    setIsEditMode(true);
+    setEditingIndex(index);
+    setShowModal(true);
+  };
+
   const handleDelete = async (index) => {
     const agent = agents[index];
     if (!agent._id) return alert("Cannot delete agent without ID.");
 
     try {
-      const res = await fetch(`${API_BASE}/agents/${agent._id}`, {
+      const res = await fetch(`${API_BASE}/admin/users/${agent._id}`, {
         method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       });
 
       if (res.ok) {
@@ -115,6 +141,19 @@ export default function DeliveryAgentPage() {
     } catch (err) {
       console.error("Error deleting agent:", err);
     }
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setNewAgent({
+      name: "",
+      phone: "",
+      vehicle: "",
+      profilePic: null,
+      status: "Available",
+    });
+    setIsEditMode(false);
+    setEditingIndex(null);
   };
 
   return (
@@ -135,7 +174,17 @@ export default function DeliveryAgentPage() {
         />
         <button
           className="btn btn-success ms-2"
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            setIsEditMode(false);
+            setShowModal(true);
+            setNewAgent({
+              name: "",
+              phone: "",
+              vehicle: "",
+              profilePic: null,
+              status: "Available",
+            });
+          }}
         >
           Add Agent
         </button>
@@ -165,7 +214,7 @@ export default function DeliveryAgentPage() {
                   <td>
                     {agent.profilePic ? (
                       <img
-                        src={agent.profilePic}
+                        src={`http://localhost:5000${agent.profilePic}`}
                         alt="Agent"
                         width="40"
                         height="40"
@@ -176,20 +225,18 @@ export default function DeliveryAgentPage() {
                         className="bg-danger text-white rounded-circle d-inline-block text-center"
                         style={{ width: 40, height: 40, lineHeight: "40px" }}
                       >
-                        {agent.name.slice(0, 2).toUpperCase()}
+                        {agent.name?.slice(0, 2).toUpperCase()}
                       </div>
                     )}
                   </td>
                   <td>{agent.name}</td>
-                  <td>{agent.phone}</td>
+                  <td>{agent.mobile}</td>
                   <td
                     className={
-                      agent.status === "Available"
-                        ? "text-success"
-                        : "text-danger"
+                      agent.isAvailable ? "text-success" : "text-danger"
                     }
                   >
-                    {agent.status}
+                    {agent.isAvailable ? "available" : "not available"}
                   </td>
                   <td>
                     <button
@@ -198,7 +245,12 @@ export default function DeliveryAgentPage() {
                     >
                       Delete
                     </button>
-                    <button className="btn btn-success btn-sm">Edit</button>
+                    <button
+                      className="btn btn-success btn-sm"
+                      onClick={() => handleEdit(idx)}
+                    >
+                      Edit
+                    </button>
                   </td>
                 </tr>
               ))
@@ -213,10 +265,14 @@ export default function DeliveryAgentPage() {
         </table>
       </div>
 
+      {console.log(newAgent, "hhhhh")}
+
       {/* Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} centered>
+      <Modal show={showModal} onHide={handleCloseModal} centered>
         <Modal.Header closeButton>
-          <Modal.Title>Add Delivery Agent</Modal.Title>
+          <Modal.Title>
+            {isEditMode ? "Edit Delivery Agent" : "Add Delivery Agent"}
+          </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Form>
@@ -270,11 +326,11 @@ export default function DeliveryAgentPage() {
           </Form>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowModal(false)}>
+          <Button variant="secondary" onClick={handleCloseModal}>
             Cancel
           </Button>
           <Button variant="primary" onClick={handleSave}>
-            Save
+            {isEditMode ? "Update" : "Save"}
           </Button>
         </Modal.Footer>
       </Modal>

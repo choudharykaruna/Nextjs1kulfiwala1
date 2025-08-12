@@ -26,7 +26,7 @@ const KulfiCartPage = () => {
        
     ]);
     const API_BASE = "http://localhost:5000/api";
-       const token = sessionStorage.getItem("token");
+       
 
     const subtotal = cartItems.reduce((total, item) => total + (item.productId.price * item.productId.quantity), 0);
     const total = subtotal; // Add shipping costs here if needed
@@ -58,7 +58,8 @@ console.log(cartItems, "cartItems");
        fetchAddresses();
      }, []);
     
-      const fetchAddresses = async () => {
+  const fetchAddresses = async () => {
+        const token = sessionStorage.getItem("token");
         try {
             const res = await fetch(`${API_BASE}/address`, {
               

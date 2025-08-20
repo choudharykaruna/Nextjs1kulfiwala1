@@ -28,7 +28,7 @@ const UpdateProfile = () => {
         });
 
           const result = await res.json();
-          const data = result.vendor;
+          const data = result;
           console.log(data, 'data');
 
         if (res.ok) {
@@ -39,7 +39,11 @@ const UpdateProfile = () => {
             shopName: data.shopName || "",
             shopAddress: data.shopAddress || "",
           }));
-          setProfilePicUrl(data.profilePic); // e.g., "/uploads/abc.jpg"
+         if (data && data.profilePic) {
+           setProfilePicUrl(data.profilePic);
+         } else {
+           setProfilePicUrl(""); // or set a default image URL
+         } // e.g., "/uploads/abc.jpg"
         }
       } catch (err) {
         console.error("Error fetching vendor profile:", err);

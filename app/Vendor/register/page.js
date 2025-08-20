@@ -39,7 +39,7 @@ export default function VendorRegister() {
                 // Store email temporarily for OTP verification
                 localStorage.setItem('vendorEmail', email);
 
-                alert("OTP sent to your email (try 123456)");
+                alert("OTP sent to your email");
                 router.push('/Vendor/verify-otp');
             } else {
                 alert(data.error || "Registration failed");

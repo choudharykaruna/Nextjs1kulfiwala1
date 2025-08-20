@@ -13,6 +13,7 @@ import {
 import { Bebas_Neue } from "next/font/google";
 import gsap from "gsap";
 import ScrollTrigger from "gsap/ScrollTrigger";
+import Link from "next/link";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -78,6 +79,7 @@ export default function Home() {
       },
     });
 
+    // Initial setup
     gsap.set(image, {
       rotate: 30,
       top: "50%",
@@ -87,17 +89,32 @@ export default function Home() {
       transformOrigin: "center center",
     });
 
+    // --- PART 1: Animate to middle position ---
     tl.to(image, {
       top: "140%",
-      right: "",
       width: "14vw",
-      rotate: -10,
+      rotate: -1,
       ease: "none",
-    }).to(image, {
-      top: "230%",
+    });
+
+    // --- PART 2: HOLD position briefly ---
+    tl.to(
+      image,
+      {
+        top: "140%", // keep same top
+        width: "14vw", // keep same width
+        ease: "none",
+        duration: 0.005, // short step to create the hold
+      },
+      "+=0.3"
+    ); // delay before continuing (adjust "+=x" to control scroll distance)
+
+    // --- PART 3: Continue animation after hold ---
+    tl.to(image, {
+      top: "240%",
       left: "25%",
       width: "14vw",
-      rotate: -60,
+      rotate: -70,
       ease: "none",
     });
 
@@ -132,8 +149,12 @@ export default function Home() {
             />
             <p className="kulfi-name">mawa kulfi</p>
             <div className="card-footer">
-              <span className="kulfi-price">₹80</span>
-              <button className="icon-btn">
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  location.href = "/products";
+                }}
+              >
                 <FaShoppingBag />
               </button>
             </div>
@@ -152,7 +173,12 @@ export default function Home() {
             <p className="kulfi-name">Rose kulfi</p>
             <div className="card-footer">
               <span className="kulfi-price">₹80</span>
-              <button className="icon-btn">
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  location.href = "/products";
+                }}
+              >
                 <FaShoppingBag />
               </button>
             </div>
@@ -168,7 +194,12 @@ export default function Home() {
             <p className="kulfi-name">Pistachio kulfi</p>
             <div className="card-footer">
               <span className="kulfi-price">₹80</span>
-              <button className="icon-btn">
+              <button
+                className="icon-btn"
+                onClick={() => {
+                  location.href = "/products";
+                }}
+              >
                 <FaShoppingBag />
               </button>
             </div>
@@ -193,7 +224,14 @@ export default function Home() {
               milk, nuts, and natural flavors. It is rich in calcium, protein,
               and provides instant energy while keeping the body cool.
             </p>
-            <button className="cta-btn">Shop Now</button>
+            <button
+              className="cta-btn"
+              onClick={() => {
+                location.href = "/products";
+              }}
+            >
+              Shop Now
+            </button>
             <img
               src="/images/kulfiplate.png"
               alt="Kulfi on plate"
@@ -216,7 +254,14 @@ export default function Home() {
           <div className="kulfi-text text-center flex-grow-1">
             <h2 className="fw-bold">MARWAD KULFI</h2>
             <p className="small">our unique production is 100% healthy</p>
-            <button className="kulfi-btn">learn more</button>
+            <button
+              className="kulfi-btn"
+              onClick={() => {
+                location.href = "/about";
+              }}
+            >
+              learn more
+            </button>
           </div>
           <img
             src="/images/milkspalsh.png"
@@ -249,7 +294,12 @@ export default function Home() {
           </strong>{" "}
           rich & creamy texture.
         </p>
-        <button className="kulfi-btn btn btn-warning px-4 py-2 rounded-pill fw-semibold">
+        <button
+          className="kulfi-btn btn btn-warning px-4 py-2 rounded-pill fw-semibold"
+          onClick={() => {
+            location.href = "/products";
+          }}
+        >
           Shop Now
         </button>
       </section>

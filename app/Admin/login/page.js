@@ -73,7 +73,7 @@ const AdminLogin = () => {
             } else {
               alert(tokenData.message || "Token generation failed");
             }
-              // Store token if needed (e.g. in localStorage)
+              // Store token if needed (e.g. in sessionStorage)
       } else {
         setError(data.message || "Invalid OTP");
       }

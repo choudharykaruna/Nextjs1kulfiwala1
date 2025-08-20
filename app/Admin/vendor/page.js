@@ -11,7 +11,8 @@ export default function AdminVendorsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const vendorsPerPage = 3;
-    const token = sessionStorage.getItem("admin_token");
+  const token = sessionStorage.getItem("admin_token");
+
   useEffect(() => {
     const fetchVendors = async () => {
       try {
@@ -19,7 +20,7 @@ export default function AdminVendorsPage() {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`, // ✅ correct placement
+            Authorization: `Bearer ${token}`,
           },
         });
         const data = await res.json();
@@ -51,6 +52,44 @@ export default function AdminVendorsPage() {
     page * vendorsPerPage
   );
 
+  // ✅ CSV Export function with proper date format
+  const exportCSV = () => {
+    const headers = ["Name", "Email", "Shop", "Status", "Joined"];
+    const rows = filteredVendors.map((vendor) => {
+      const createdDate = new Date(vendor.createdAt);
+      const formattedDate = `${createdDate.getFullYear()}-${String(
+        createdDate.getMonth() + 1
+      ).padStart(2, "0")}-${String(createdDate.getDate()).padStart(
+        2,
+        "0"
+      )} ${String(createdDate.getHours()).padStart(2, "0")}:${String(
+        createdDate.getMinutes()
+      ).padStart(2, "0")}:${String(createdDate.getSeconds()).padStart(2, "0")}`;
+
+      console.log(formattedDate);
+
+      return [
+        vendor.name,
+        vendor.email,
+        vendor.shopName,
+        vendor.isActive ? "Active" : "In-Active",
+        formattedDate, // ✅ fixed
+      ];
+    });
+
+    let csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers, ...rows].map((e) => e.join(",")).join("\n");
+
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", "vendors_list.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <div style={{ backgroundColor: "#fefbeb", minHeight: "100vh" }}>
       {/* Header */}
@@ -78,7 +117,9 @@ export default function AdminVendorsPage() {
               setPage(1);
             }}
           />
-          <button className="btn btn-dark ms-2">Export CSV</button>
+          <button className="btn btn-dark ms-2" onClick={exportCSV}>
+            Export CSV
+          </button>
         </div>
 
         {loading ? (
@@ -97,21 +138,34 @@ export default function AdminVendorsPage() {
                 </tr>
               </thead>
               <tbody>
-                {paginatedVendors.map((vendor, index) => (
-                  <tr key={index}>
-                    <td>{vendor.name}</td>
-                    <td>{vendor.email}</td>
-                    <td>{vendor.shopName}</td>
-                    <td>{vendor.isActive ? "Active" : "In-Active"}</td>
-                    <td>
-                      {new Date(vendor.createdAt).toISOString().split("T")[0]}
-                    </td>
+                {paginatedVendors.map((vendor, index) => {
+                  const createdDate = new Date(vendor.createdAt);
+                  const formattedDate = `${createdDate.getFullYear()}-${String(
+                    createdDate.getMonth() + 1
+                  ).padStart(2, "0")}-${String(createdDate.getDate()).padStart(
+                    2,
+                    "0"
+                  )} ${String(createdDate.getHours()).padStart(
+                    2,
+                    "0"
+                  )}:${String(createdDate.getMinutes()).padStart(
+                    2,
+                    "0"
+                  )}:${String(createdDate.getSeconds()).padStart(2, "0")}`;
 
-                    <td>
-                      <button className="btn btn-dark btn-sm">Toggle</button>
-                    </td>
-                  </tr>
-                ))}
+                  return (
+                    <tr key={index}>
+                      <td>{vendor.name}</td>
+                      <td>{vendor.email}</td>
+                      <td>{vendor.shopName}</td>
+                      <td>{vendor.isActive ? "Active" : "In-Active"}</td>
+                      <td>{formattedDate}</td>
+                      <td>
+                        <button className="btn btn-dark btn-sm">Toggle</button>
+                      </td>
+                    </tr>
+                  );
+                })}
                 {paginatedVendors.length === 0 && (
                   <tr>
                     <td colSpan="6" className="text-center text-muted">

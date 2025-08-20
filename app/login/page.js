@@ -60,7 +60,7 @@ const tokenRes = await fetch("http://localhost:5000/api/auth/verify-2fa", {
 const tokenData = await tokenRes.json();
 console.log(tokenData, "tokenData");
 if (tokenRes.ok) {
-  // ✅ Save token in localStorage
+  // ✅ Save token in sessionStorage
   console.log(tokenData, "tokenData");
   sessionStorage.setItem("token", tokenData.accessToken);
   // ✅ Redirect after token success

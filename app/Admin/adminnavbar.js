@@ -64,7 +64,10 @@ const AdminNavbar = () => {
                     <li><Link href="/Admin/product">Products</Link></li>
                     <li><Link href="/Admin/dealsandadds">Deals/Ads</Link></li>
                     <li><Link href="/Admin/profile">Profile</Link></li>
-                    <li><Link href="/Admin/logout">Logout</Link></li>
+                    <li style={{ cursor: "pointer" }} onClick={() => {
+                        sessionStorage.removeItem("admin_token");
+                        location.href = "/Admin/login";
+                    }}><p>Logout</p></li>
                 </ul>
             </div>
 

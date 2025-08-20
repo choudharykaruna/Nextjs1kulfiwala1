@@ -13,16 +13,22 @@ const VendorOrders = () => {
 
     switch (filter) {
       case "Today":
-        startDate = new Date(today.setHours(0, 0, 0, 0)).toISOString();
-        endDate = new Date(today.setHours(23, 59, 59, 999)).toISOString();
-        break;
-      case "Last 7 Days":
-        startDate = new Date(today.setDate(today.getDate() - 6));
+        startDate = new Date();
         startDate.setHours(0, 0, 0, 0);
         endDate = new Date();
+        endDate.setHours(23, 59, 59, 999);
         break;
+
+      case "Last 7 Days":
+        startDate = new Date();
+        startDate.setDate(today.getDate() - 6);
+        startDate.setHours(0, 0, 0, 0);
+        endDate = new Date();
+        endDate.setHours(23, 59, 59, 999);
+        break;
+
       default:
-        return {};
+        return null; // no filtering
     }
 
     return {
@@ -33,17 +39,23 @@ const VendorOrders = () => {
 
   const fetchOrders = async () => {
     try {
-      const url = new URL("http://localhost:5000/api/orders/get-list");
-      const { startDate, endDate } = calculateDateRange(dateFilter);
+      const url = new URL("http://localhost:5000/api/vendor/orders");
+      const dateRange = calculateDateRange(dateFilter);
 
-      if (startDate && endDate) {
-        url.searchParams.append("startDate", startDate);
-        url.searchParams.append("endDate", endDate);
+      if (dateRange) {
+        url.searchParams.append("startDate", dateRange.startDate);
+        url.searchParams.append("endDate", dateRange.endDate);
+      }
+
+      const token = localStorage.getItem("vendorToken");
+      if (!token) {
+        alert("Vendor token missing. Please log in again.");
+        return;
       }
 
       const response = await fetch(url.toString(), {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("vendorToken")}`,
+          Authorization: `Bearer ${token}`,
         },
       });
 
@@ -121,15 +133,15 @@ const VendorOrders = () => {
             </thead>
             <tbody>
               {orders.length > 0 ? (
-                orders.map((order, idx) => (
-                  <tr key={idx}>
+                orders.map((order) => (
+                  <tr key={order._id || order.orderId}>
                     <td>
                       <input type="checkbox" />
                     </td>
                     <td>{order.orderId}</td>
                     <td>
                       {order.orderItems.map((item, i) => (
-                        <div key={i}>{item.product}</div>
+                        <div key={i}>{item.product?.name || item.product}</div>
                       ))}
                     </td>
                     <td>{order.billingDetails?.fullName}</td>

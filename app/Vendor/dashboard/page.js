@@ -12,14 +12,14 @@ import {
 } from "recharts";
 import "./VendorDashboard.css";
 
-const dummyChartData = [
-  { month: "Jan", earnings: 1000, orders: 5 },
-  { month: "Feb", earnings: 1500, orders: 8 },
-  { month: "Mar", earnings: 900, orders: 4 },
-  { month: "Apr", earnings: 2000, orders: 10 },
-  { month: "May", earnings: 1800, orders: 7 },
-  { month: "Jun", earnings: 1200, orders: 6 },
-];
+// const dummyChartData = [
+//   { month: "Jan", earnings: 1000, orders: 5 },
+//   { month: "Feb", earnings: 1500, orders: 8 },
+//   { month: "Mar", earnings: 900, orders: 4 },
+//   { month: "Apr", earnings: 2000, orders: 10 },
+//   { month: "May", earnings: 1800, orders: 7 },
+//   { month: "Jun", earnings: 1200, orders: 6 },
+// ];
 
 export default function VendorDashboard() {
   const [product, setProduct] = useState({
@@ -42,14 +42,26 @@ export default function VendorDashboard() {
   };
 
   const [productList, setProductList] = useState([]);
-   const [formData, setFormData] = useState({
-      name: "",
-      email: "",
-      password: "",
-      file: null,
-      shopName: "",
-      shopAddress: "",
-    });
+  const [stats, setStats] = useState({
+    totalEarnings: 0,
+    totalProducts: 0,
+    totalOrders: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  
+    const [dummyChartData, setChartData] = useState([]);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    file: null,
+    shopName: "",
+    shopAddress: "",
+  });
 
   const handleInputChange = (e) => {
     const { name, value, files } = e.target;
@@ -59,39 +71,68 @@ export default function VendorDashboard() {
     }));
   };
 
-   useEffect(() => {
-      const fetchVendorData = async () => {
+  useEffect(() => {
+    const fetchVendorData = async () => {
         const token = localStorage.getItem("vendorToken");
-        if (!token) return alert("Please login");
-  
-        try {
-          const res = await fetch("http://localhost:5000/api/vendor/profile", {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          });
-  
-            const result = await res.json();
-            const data = result.vendor;
+      if (!token) return alert("Please login");
+
+      try {
+        const res = await fetch("http://localhost:5000/api/vendor/profile", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const result = await res.json();
+        const data = result;
             console.log(data, 'data');
-  
-          if (res.ok) {
-            setFormData((prev) => ({
-              ...prev,
-              name: data.name || "",
-              email: data.email || "",
-              shopName: data.shopName || "",
-              shopAddress: data.shopAddress || "",
-            }));
-          }
-        } catch (err) {
-          console.error("Error fetching vendor profile:", err);
-          alert("Something went wrong.");
+
+        if (res.ok) {
+          setFormData((prev) => ({
+            ...prev,
+            name: data.name || "",
+            email: data.email || "",
+            shopName: data.shopName || "",
+            shopAddress: data.shopAddress || "",
+          }));
         }
-      };
-  
-      fetchVendorData();
-    }, []);
+      } catch (err) {
+        console.error("Error fetching vendor profile:", err);
+        alert("Something went wrong.");
+      }
+    };
+
+    fetchVendorData();
+  }, []);
+
+
+useEffect(() => {
+  const fetchChartData = async () => {
+    try {
+      const token = localStorage.getItem("vendorToken"); // 👈 store token in localStorage (or sessionStorage)
+
+      const res = await fetch("http://localhost:5000/api/vendor/chart-data", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`, // 👈 pass token here
+        },
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch chart data");
+      }
+
+      const data = await res.json();
+      console.log(data, "llllllll");
+      setChartData(data.ordersCountPerMonth);
+    } catch (err) {
+      console.error("Error fetching chart data:", err);
+    }
+  };
+
+  fetchChartData();
+}, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -144,6 +185,9 @@ export default function VendorDashboard() {
       if (response.ok) {
         alert("Product added successfully!");
         setProductList((prev) => [...prev, data]);
+        setTimeout(() => {
+          window.location.reload();
+        }, 500);
         // Reset form
       } else {
         alert(data.message || "Failed to add product");
@@ -157,7 +201,8 @@ export default function VendorDashboard() {
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        console.log(localStorage, "token");
+         const token = localStorage.getItem("vendorToken");
+        console.log(token, "token");
         const response = await fetch(
           "http://localhost:5000/api/products/mine",
           {
@@ -181,25 +226,56 @@ export default function VendorDashboard() {
 
     fetchProducts();
   }, []);
-console.log(productList, "formData");
+  console.log(productList, "formData");
+
+
+   useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const token = localStorage.getItem("vendorToken");
+        const res = await fetch("http://localhost:5000/api/vendor/stats", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          setStats({
+            totalEarnings: data.totalEarnings,
+            totalProducts: data.totalProducts,
+            totalOrders: data.totalOrders,
+          });
+        } else {
+          console.error("Failed to fetch dashboard stats:", data.message);
+        }
+      } catch (err) {
+        console.error("Error fetching stats:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
   return (
     <div className="vendor-dashboard">
       <h2>Welcome, {formData.name || "User"}!</h2>
       <p>
         <strong>Shop Name:</strong> {formData.shopName || "Not set"}
         <br />
-        <strong>Shop Address:</strong> {formData.shopAddress || "Not set"}
+        {/* <strong>Shop Address:</strong> {formData.shopAddress || "Not set"} */}
       </p>
 
-      <div className="filter-bar">
-        <input type="text" placeholder="Search by name..." />
+      {/* <div className="filter-bar">
         <select>
           <option>All Categories</option>
           <option>Stick</option>
           <option>Sandwich</option>
           <option>Bowl</option>
         </select>
-      </div>
+      </div> */}
 
       <h3>Earnings & Orders Chart</h3>
       <div className="chart-container">
@@ -232,15 +308,15 @@ console.log(productList, "formData");
       <div className="stats-cards">
         <div className="stat-card">
           <h4>Total Products</h4>
-          <p>{productList.length}</p>
+          <p>{stats.totalProducts}</p>
         </div>
         <div className="stat-card">
           <h4>Total Earnings</h4>
-          <p>₹8,400</p>
+          <p>₹{stats.totalEarnings}</p>
         </div>
         <div className="stat-card">
           <h4>Total Orders</h4>
-          <p>34</p>
+          <p>{stats.totalOrders}</p>
         </div>
       </div>
 
@@ -366,6 +442,7 @@ console.log(productList, "formData");
         </form>
       </section>
 
+      {/* My Products Section */}
       <h3>My Products</h3>
 
       {productList.length === 0 ? (
@@ -377,6 +454,7 @@ console.log(productList, "formData");
               <th style={cellStyle}>Name</th>
               <th style={cellStyle}>Description</th>
               <th style={cellStyle}>Price</th>
+              <th style={cellStyle}>Stock</th> {/* ✅ New column */}
               <th style={cellStyle}>Category</th>
               <th style={cellStyle}>Calories</th>
               <th style={cellStyle}>Fat</th>
@@ -391,27 +469,18 @@ console.log(productList, "formData");
                 key={index}
                 style={{ textAlign: "center", borderBottom: "1px solid #ccc" }}
               >
-                {/* <td style={cellStyle}>
-                  {item.imagePreview && (
-                    <img
-                      src={item.imagePreview}
-                      alt="preview"
-                      style={{
-                        width: "60px",
-                        height: "60px",
-                        objectFit: "cover",
-                      }}
-                    />
-                  )}
-                </td> */}
                 <td style={cellStyle}>{item.name}</td>
                 <td style={cellStyle}>{item.description}</td>
                 <td style={cellStyle}>₹{item.price}</td>
+                <td style={cellStyle}>
+                  {item.stock || item.quantity || 0}
+                </td>{" "}
+                {/* ✅ Show stock */}
                 <td style={cellStyle}>{item.category}</td>
-                <td style={cellStyle}>{item.nutrition.calories}</td>
-                <td style={cellStyle}>{item.nutrition.fat}</td>
-                <td style={cellStyle}>{item.nutrition.sugar}</td>
-                <td style={cellStyle}>{item.nutrition.dietary}</td>
+                <td style={cellStyle}>{item.nutrition?.calories}</td>
+                <td style={cellStyle}>{item.nutrition?.fat}</td>
+                <td style={cellStyle}>{item.nutrition?.sugar}</td>
+                <td style={cellStyle}>{item.nutrition?.dietary}</td>
                 <td style={cellStyle}>
                   <button
                     style={{
@@ -420,15 +489,325 @@ console.log(productList, "formData");
                       border: "none",
                       padding: "5px 10px",
                       borderRadius: "4px",
+                      marginRight: "5px",
+                    }}
+                    onClick={() => {
+                      setSelectedProduct({ ...item });
+                      setShowEditModal(true);
                     }}
                   >
-                    View
+                    Edit
+                  </button>
+                  <button
+                    style={{
+                      backgroundColor: "#e74c3c",
+                      color: "#fff",
+                      border: "none",
+                      padding: "5px 10px",
+                      borderRadius: "4px",
+                    }}
+                    onClick={() => {
+                      setSelectedProduct(item);
+                      setShowDeleteModal(true);
+                    }}
+                  >
+                    Delete
                   </button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+      {/* Edit Modal */}
+      {/* Edit Modal */}
+      {/* Edit Modal */}
+      {selectedProduct && (
+        <div
+          className={`modal fade ${showEditModal ? "show d-block" : ""}`}
+          tabIndex="-1"
+          role="dialog"
+        >
+          <div className="modal-dialog" role="document">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">Edit Product</h5>
+                <button
+                  type="button"
+                  className="close btn"
+                  onClick={() => setShowEditModal(false)}
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="modal-body">
+                {/* Name */}
+                <label htmlFor="editName">Product Name</label>
+                <input
+                  id="editName"
+                  type="text"
+                  className="form-control mb-2"
+                  value={selectedProduct.name}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      name: e.target.value,
+                    })
+                  }
+                  placeholder="Enter product name"
+                />
+
+                {/* Description */}
+                <label htmlFor="editDescription">Description</label>
+                <input
+                  id="editDescription"
+                  type="text"
+                  className="form-control mb-2"
+                  value={selectedProduct.description}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      description: e.target.value,
+                    })
+                  }
+                  placeholder="Enter description"
+                />
+
+                {/* Price */}
+                <label htmlFor="editPrice">Price</label>
+                <input
+                  id="editPrice"
+                  type="number"
+                  className="form-control mb-2"
+                  value={selectedProduct.price}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      price: e.target.value,
+                    })
+                  }
+                  placeholder="Enter price"
+                />
+
+                <label htmlFor="editStock">Stock</label>
+                <input
+                  id="editStock"
+                  type="number"
+                  className="form-control mb-2"
+                  value={selectedProduct.stock || selectedProduct.quantity}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      stock: e.target.value,
+                    })
+                  }
+                  placeholder="Enter stock quantity"
+                />
+
+                {/* Category */}
+                <label htmlFor="editCategory">Category</label>
+                <select
+                  id="editCategory"
+                  className="form-select mb-2"
+                  value={selectedProduct.category}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      category: e.target.value,
+                    })
+                  }
+                >
+                  <option value="">Select Category</option>
+                  <option value="Stick">Stick</option>
+                  <option value="Sandwich">Sandwich</option>
+                  <option value="Bowl">Bowl</option>
+                </select>
+
+                {/* Calories */}
+                <label htmlFor="editCalories">Calories</label>
+                <input
+                  id="editCalories"
+                  type="text"
+                  className="form-control mb-2"
+                  value={selectedProduct.nutrition?.calories || ""}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      nutrition: {
+                        ...selectedProduct.nutrition,
+                        calories: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="e.g. 250 kcal"
+                />
+
+                {/* Fat */}
+                <label htmlFor="editFat">Fat</label>
+                <input
+                  id="editFat"
+                  type="text"
+                  className="form-control mb-2"
+                  value={selectedProduct.nutrition?.fat || ""}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      nutrition: {
+                        ...selectedProduct.nutrition,
+                        fat: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="e.g. 10g"
+                />
+
+                {/* Sugar */}
+                <label htmlFor="editSugar">Sugar</label>
+                <input
+                  id="editSugar"
+                  type="text"
+                  className="form-control mb-2"
+                  value={selectedProduct.nutrition?.sugar || ""}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      nutrition: {
+                        ...selectedProduct.nutrition,
+                        sugar: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="e.g. 15g"
+                />
+
+                {/* Dietary Info */}
+                <label htmlFor="editDietary">Dietary Info</label>
+                <input
+                  id="editDietary"
+                  type="text"
+                  className="form-control mb-2"
+                  value={selectedProduct.nutrition?.dietary || ""}
+                  onChange={(e) =>
+                    setSelectedProduct({
+                      ...selectedProduct,
+                      nutrition: {
+                        ...selectedProduct.nutrition,
+                        dietary: e.target.value,
+                      },
+                    })
+                  }
+                  placeholder="e.g. Vegan"
+                />
+              </div>
+
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowEditModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={async () => {
+                    const token = localStorage.getItem("vendorToken");
+                    const res = await fetch(
+                      `http://localhost:5000/api/products/${selectedProduct._id}`,
+                      {
+                        method: "PUT",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(selectedProduct),
+                      }
+                    );
+                    const data = await res.json();
+                    if (res.ok) {
+                      setProductList((prev) =>
+                        prev.map((p) =>
+                          p._id === selectedProduct._id ? selectedProduct : p
+                        )
+                      );
+                      setShowEditModal(false);
+                      alert("Product updated successfully!");
+                    } else {
+                      alert(data.message || "Failed to update product");
+                    }
+                  }}
+                >
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Modal */}
+      {selectedProduct && (
+        <div
+          className={`modal fade ${showDeleteModal ? "show d-block" : ""}`}
+          tabIndex="-1"
+          role="dialog"
+        >
+          <div className="modal-dialog" role="document">
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">Confirm Delete</h5>
+                <button
+                  type="button"
+                  className="close btn"
+                  onClick={() => setShowDeleteModal(false)}
+                >
+                  ×
+                </button>
+              </div>
+              <div className="modal-body">
+                Are you sure you want to delete{" "}
+                <strong>{selectedProduct.name}</strong>?
+              </div>
+              <div className="modal-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowDeleteModal(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  onClick={async () => {
+                    const token = localStorage.getItem("vendorToken");
+                    const res = await fetch(
+                      `http://localhost:5000/api/products/${selectedProduct._id}`,
+                      {
+                        method: "DELETE",
+                        headers: { Authorization: `Bearer ${token}` },
+                      }
+                    );
+                    const data = await res.json();
+                    if (res.ok) {
+                      setProductList((prev) =>
+                        prev.filter((p) => p._id !== selectedProduct._id)
+                      );
+                      setShowDeleteModal(false);
+                      alert("Product deleted successfully!");
+                    } else {
+                      alert(data.message || "Failed to delete product");
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
